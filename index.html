@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ayushi's Birthday Odyssey — Special Edition</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    html, body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: linear-gradient(135deg, #fdf2f8 0%, #f5f3ff 50%, #fffbeb 100%);
+      color: #2e1065;
+      overflow-x: hidden;
+    }
+    .font-serif-display {
+      font-family: 'Playfair Display', serif;
+    }
+    .font-handwriting {
+      font-family: 'Caveat', cursive;
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      box-shadow: 0 20px 40px -15px rgba(157, 23, 77, 0.1);
+    }
+    .polaroid {
+      background: #ffffff;
+      padding: 10px 10px 16px 10px;
+      border-radius: 14px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .polaroid:hover {
+      transform: translateY(-5px) rotate(1deg);
+      box-shadow: 0 18px 30px -8px rgba(190, 24, 93, 0.18);
+    }
+    .flame {
+      animation: flicker 0.6s infinite alternate;
+      transform-origin: bottom center;
+    }
+    @keyframes flicker {
+      0% { transform: scale(1) rotate(-2deg); opacity: 0.95; }
+      100% { transform: scale(1.12) rotate(2deg); opacity: 1; }
+    }
+    .fade-slide {
+      animation: fadeSlide 0.3s ease-out;
+    }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #f472b6; border-radius: 999px; }
+  </style>
+</head>
+<body class="min-h-[100dvh] flex flex-col items-center justify-start sm:justify-center p-2 sm:p-4">
+
+  <!-- Audio 1: Yaari song after passcode unlock -->
+  <audio id="yaariSongAudio" src="yaari.mpeg" loop preload="auto"></audio>
+
+  <!-- Audio 2: Birthday song when candles are blown out -->
+  <audio id="birthdaySongAudio" src="birthday.mpeg" loop preload="auto"></audio>
+
+  <!-- Main App Shell -->
+  <div id="appShell" class="w-full max-w-4xl min-h-[94dvh] sm:min-h-[88vh] glass-card rounded-3xl flex flex-col justify-between overflow-hidden relative border border-pink-100">
+
+    <!-- Top Progress Bar -->
+    <div class="w-full h-1.5 bg-pink-100 sticky top-0 z-20">
+      <div id="progressBar" class="h-full bg-gradient-to-r from-pink-500 via-purple-500 to-amber-400 transition-all duration-300" style="width: 10%;"></div>
+    </div>
+
+    <!-- Header -->
+    <header class="px-4 sm:px-5 py-3 border-b border-pink-100/80 flex items-center justify-between bg-white/80 backdrop-blur-md sticky top-1.5 z-10">
+      <div class="flex items-center gap-2">
+        <span class="text-lg sm:text-xl">🎈</span>
+        <span class="font-serif-display font-bold text-pink-700 text-sm sm:text-lg leading-tight">Ayushi's Birthday Odyssey</span>
+        <span class="hidden md:inline-block text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-pink-100 text-pink-700">Special Edition</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="musicBtn" onclick="toggleMelody()" class="flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold bg-purple-100 text-purple-800 hover:bg-purple-200 transition">
+          <span>🎵</span> <span id="musicText">Play Melody</span>
+        </button>
+        <span id="pageCounter" class="text-[11px] sm:text-xs font-bold px-2.5 sm:px-3 py-1.5 rounded-full bg-pink-50 text-pink-700 border border-pink-200 whitespace-nowrap">Page 1 / 10</span>
+      </div>
+    </header>
+
+    <!-- Dynamic Slide Container -->
+    <main id="slideContainer" class="flex-1 p-4 sm:p-8 flex flex-col justify-start sm:justify-center fade-slide">
+      <!-- Content injected via JS -->
+    </main>
+
+    <!-- Footer Navigation -->
+    <footer class="px-4 sm:px-5 py-3 border-t border-pink-100/80 bg-white/85 flex items-center justify-between gap-2">
+      <button id="prevBtn" onclick="changeSlide(-1)" class="px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-semibold border border-pink-200 text-pink-700 hover:bg-pink-50 disabled:opacity-40 disabled:pointer-events-none transition">
+        ‹ Previous
+      </button>
+
+      <div class="flex flex-col items-center">
+        <div id="dotsContainer" class="flex items-center gap-1.5 mb-1"></div>
+        <p class="text-[10px] sm:text-[11px] text-gray-500 font-medium text-center">Handcrafted with ❤️ for Ayushi</p>
+      </div>
+
+      <button id="nextBtn" onclick="changeSlide(1)" class="px-4 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-semibold bg-gradient-to-r from-pink-500 to-purple-600 text-white shadow-md hover:opacity-95 disabled:opacity-40 disabled:pointer-events-none transition">
+        Next ›
+      </button>
+    </footer>
+  </div>
+
+  <!-- Hidden File Input for Optional Manual Photo Replacement -->
+  <input type="file" id="hiddenPhotoInput" accept="image/*" class="hidden" onchange="handleManualPhotoUpload(event)" />
+
+  <!-- Lightbox Modal for Polaroid Photos -->
+  <div id="photoModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4 z-50" onclick="closeModal()">
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 text-center shadow-2xl relative" onclick="event.stopPropagation()">
+      <button onclick="closeModal()" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-pink-100 text-pink-700 font-bold hover:bg-pink-200 z-10">✕</button>
+      <div id="modalVisual" class="w-full h-72 rounded-2xl mb-4 overflow-hidden flex flex-col items-center justify-center bg-gradient-to-br from-pink-100 via-purple-100 to-amber-100 border-2 border-dashed border-pink-300 relative">
+      </div>
+      <h3 id="modalCaption" class="font-handwriting text-3xl text-pink-700 font-bold mb-2"></h3>
+      <p id="modalStory" class="text-xs sm:text-sm text-gray-700 leading-relaxed bg-pink-50/80 p-3.5 rounded-2xl border border-pink-100"></p>
+    </div>
+  </div>
+
+  <!-- Sweet Pop-up Modal After Completing All 10 Quiz Questions on Slide 8 -->
+  <div id="quizCompleteModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4 z-50" onclick="closeQuizModal()">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 text-center shadow-2xl border border-pink-100 relative fade-slide" onclick="event.stopPropagation()">
+      <button onclick="closeQuizModal()" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-pink-100 text-pink-700 font-bold hover:bg-pink-200">✕</button>
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-pink-100 text-pink-600 flex items-center justify-center text-3xl mb-3 shadow-sm">💖</div>
+      <span class="text-[10px] font-bold uppercase tracking-widest text-purple-600">ALL 10 QUESTIONS ANSWERED</span>
+      <h3 class="font-serif-display text-2xl font-bold text-pink-700 mt-1">Hamari Yaari Sabse Khaas! ✨</h3>
+      <p class="text-xs sm:text-sm text-gray-700 leading-relaxed mt-3 bg-pink-50/80 p-4 rounded-2xl border border-pink-100">
+        Chahe samosa ho, free party ho, ya hamara roz ka meetha sa drama—har pal sirf tumhare saath hi yaadgar banta hai, meri pyaari bestie! Ab chalo agle surprise ki taraf badhte hain. 🥳🎂
+      </p>
+      <div class="mt-5 flex flex-col sm:flex-row items-center justify-center gap-2.5">
+        <button type="button" onclick="closeQuizModal()" class="w-full sm:w-auto px-4 py-2.5 rounded-full text-xs font-semibold border border-pink-200 text-pink-700 hover:bg-pink-50 transition">
+          Answers Dekhein
+        </button>
+        <button type="button" onclick="goToSlideFromQuiz(9)" class="w-full sm:w-auto px-5 py-2.5 rounded-full text-xs font-bold text-white bg-gradient-to-r from-pink-500 to-purple-600 shadow-md hover:opacity-95 transition">
+          Next Slide Par Chalein ›
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentSlide = 1;
+    const totalSlides = 10;
+    let isUnlocked = false;
+    let candlesBlown = false;
+    let selectedWishIndex = 0;
+    let quizAnswers = {};
+    let quizPopupShownForCurrentRun = false;
+    let pendingUploadKey = null;
+    let customUploads = {};
+
+    // Audio / Song Controller (yaari.mpeg after passcode, birthday.mpeg on candle blow)
+    let audioCtx = null;
+    let isPlaying = false;
+    let melodyTimer = null;
+    let activeTrack = null; // 'yaari' | 'birthday' | 'synth'
+
+    function stopSynthMelody() {
+      clearTimeout(melodyTimer);
+      melodyTimer = null;
+    }
+
+    function startSynthMelody() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const notes = [
+        [261.63, 0.3], [261.63, 0.3], [293.66, 0.6], [261.63, 0.6], [349.23, 0.6], [329.63, 1.0],
+        [261.63, 0.3], [261.63, 0.3], [293.66, 0.6], [261.63, 0.6], [392.00, 0.6], [349.23, 1.0],
+        [261.63, 0.3], [261.63, 0.3], [523.25, 0.6], [440.00, 0.6], [349.23, 0.6], [329.63, 0.6], [293.66, 1.0],
+        [466.16, 0.3], [466.16, 0.3], [440.00, 0.6], [349.23, 0.6], [392.00, 0.6], [349.23, 1.2]
+      ];
+      let step = 0;
+      function playNext() {
+        if (!isPlaying || activeTrack !== 'synth') return;
+        const [freq, dur] = notes[step % notes.length];
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + dur);
+        step++;
+        melodyTimer = setTimeout(playNext, dur * 550);
+      }
+      playNext();
+    }
+
+    function playTrack(trackName) {
+      const yaariEl = document.getElementById('yaariSongAudio');
+      const bdayEl = document.getElementById('birthdaySongAudio');
+      const btnText = document.getElementById('musicText');
+
+      stopSynthMelody();
+      if (yaariEl && trackName !== 'yaari') yaariEl.pause();
+      if (bdayEl && trackName !== 'birthday') bdayEl.pause();
+
+      if (trackName === 'yaari' && yaariEl) {
+        yaariEl.currentTime = 0;
+        yaariEl.play().then(() => {
+          activeTrack = 'yaari';
+          isPlaying = true;
+          if (btnText) btnText.textContent = 'Stop Yaari Song';
+        }).catch(() => {
+          activeTrack = 'synth';
+          isPlaying = true;
+          if (btnText) btnText.textContent = 'Stop Melody';
+          startSynthMelody();
+        });
+      } else if (trackName === 'birthday' && bdayEl) {
+        bdayEl.currentTime = 0;
+        bdayEl.play().then(() => {
+          activeTrack = 'birthday';
+          isPlaying = true;
+          if (btnText) btnText.textContent = 'Stop Birthday Song';
+        }).catch(() => {
+          activeTrack = 'synth';
+          isPlaying = true;
+          if (btnText) btnText.textContent = 'Stop Melody';
+          startSynthMelody();
+        });
+      }
+    }
+
+    function toggleMelody() {
+      const yaariEl = document.getElementById('yaariSongAudio');
+      const bdayEl = document.getElementById('birthdaySongAudio');
+      const btnText = document.getElementById('musicText');
+
+      if (isPlaying) {
+        isPlaying = false;
+        stopSynthMelody();
+        if (yaariEl) yaariEl.pause();
+        if (bdayEl) bdayEl.pause();
+        btnText.textContent = 'Play Melody';
+        return;
+      }
+
+      isPlaying = true;
+      if (activeTrack === 'birthday' && bdayEl) {
+        bdayEl.play().catch(() => {});
+        btnText.textContent = 'Stop Birthday Song';
+      } else if (yaariEl) {
+        yaariEl.play().then(() => {
+          activeTrack = 'yaari';
+          btnText.textContent = 'Stop Yaari Song';
+        }).catch(() => {
+          activeTrack = 'synth';
+          btnText.textContent = 'Stop Melody';
+          startSynthMelody();
+        });
+      }
+    }
+
+    // 6-Phase School Journey Timeline
+    const timelineData = [
+      {
+        tag: "7th Class • The Beginning",
+        title: "Munch Ke Bagal Wali Class & Pehli Mulaqat",
+        content: "Humari kahani 7th class mein munch ke bagal wali class se shuru hui thi. Jab pehli baar tumse baat ki, toh mujhe laga tha ki tum mein kitna attitude hai—us waqt toh tumse baat karna bhi accha nahi lagta tha! Par kisko pata tha ki jis insaan se pehli mulaqat mein itni ghalatfehmi hui thi, wahi ek din meri poori life ka sabse important hissa ban jayegi."
+      },
+      {
+        tag: "The Monitor Era • Building Trust",
+        title: "Class Monitors Aur Logon Ki Saazishein",
+        content: "Jab hum dono ek saath class ke monitor bane, woh daur hi kuch aur tha—humne saath mein kitna enjoy kiya! Tab bhi main tumhe utne acche se nahi samajhti thi, par pehle se kahin behtar jaan chuki thi. Woh ek aisa waqt tha jab kitne logon ne humein alag karne ki koshish ki aur koi nahi chahta tha ki hum dost ban paayein, par sabki koshishon ke bawajood humara bond aur mazboot hota gaya."
+      },
+      {
+        tag: "9th Class • Golden Memories",
+        title: "9th Class Aur Humara PASA Group",
+        content: "9th class mein jab hum chaar logon—Parul, Anshika, Shalini aur Ayushi—ka 'PASA' group bana, toh woh pal humare liye kisi golden era se kam nahi the. Tab kisi ko andaza bhi nahi tha ki aage chalkar yeh PASA group toot jayega aur itne logon ki bheed mein sirf hum dono hi hamesha ke liye ek dusre ke saath reh jayenge."
+      },
+      {
+        tag: "Coaching Diaries • Endless Masti",
+        title: "Coaching Ki Masti Aur Sir Ke Taane",
+        content: "Saath mein coaching jaane wale din toh humari dosti ke sabse iconic pal hain! Sandeep Sir humesha kehte the ki \"tum dono saath nahi baithogi\", kyunki unhe bhi pata tha ki agar hum saath baithe toh padhai mein bilkul mann nahi lagega. Aur Anuj Sir toh humari dosti par kuch zyada hi dhyan dete the—ek pal ke liye bhi humari seat alag hoti toh turant poochte, \"kya tum dono ki ladai ho gayi?\" aur kehte, \"aaj main bahut khush hoon, do chipkali alag ho gayi!\""
+      },
+      {
+        tag: "7th to 12th Class & Beyond • Dil Ki Baat",
+        title: "7th Se 12th Tak Ka Safar: Forever Best Friends",
+        content: "7th class mein milne ke baad humare beech kitni ladaiyan huin, baatein band huin, aur kai aise moments bhi aaye jab kabhi tumhari favorite Anshika hui toh kabhi meri. Par 10th class mein hum finally ek dusre ke sacche best friends bane aur 12th class tak aate-aate humara yeh safar aur bhi gehra ho gaya. Kabhi socha nahi tha ki itne utaar-chadhav aur school khatam hone ke baad bhi hum itne close rahenge, par aaj hum saath hain aur yeh mere liye bahut proud ki baat hai—kyunki aaj tak meri koi aisi friend nahi bani jisne mera itna saath diya ho."
+      },
+      {
+        tag: "12th Class • Farewell Tears",
+        title: "12th Ka Farewell Aur Bichhadne Ka Darr",
+        content: "12th class ka farewell woh daur tha jab sirf yeh soch kar hi rona aa jaata tha ki ab school khatam ho gaya hai aur hum roz school nahi aa paayenge. Humare saare din bas isi darr aur khayal mein guzarte the ki kya ab humari dosti bhi khatam ho jayegi? Kya hum pehle ki tarah mil paayenge, utna time saath spend kar paayenge, aur kya roz apne poore din ki saari history ek dusre ko suna paayenge? Par aaj realise hota hai ki 12th ka farewell sirf school ke darwaze band karta hai, sacchi friendship ko kabhi nahi todta—jise dosti nibhani hoti hai, woh mahino tak na bhi mile tab bhi unka bond sabse best hi rehta hai."
+      }
+    ];
+
+    // Page 5: 10 Photos in 2 Columns x 5 Rows
+    const gallery5Photos = [
+      { key: "g5_1", src: "photos/1.jpeg", slot: "Photo 1 (School)", icon: "🎒", caption: "School Days & Bestie Vibes 🎒", story: "School ke woh din aur humari be-hisaab masti—jahan se humari life ki sabse khoobsurat dosti shuru hui." },
+      { key: "g5_2", src: "photos/2.jpeg", slot: "Photo 2 (School)", icon: "😎", caption: "Class Monitors On Duty 😎", story: "Class monitor bankar humne kitna enjoy kiya—duniya ne alag karne ki koshish ki, par humara bond aur mazboot ho gaya." },
+      { key: "g5_3", src: "photos/3.jpeg", slot: "Photo 3 (School)", icon: "💫", caption: "Golden Memories of School 💫", story: "School ke woh golden pal aur humara PASA wala daur—tab nahi pata tha ki aakhir mein sirf hum dono hi forever saath reh jayenge." },
+      { key: "g5_4", src: "photos/4.jpeg", slot: "Photo 4 (School)", icon: "👯‍♀️", caption: "Partners-in-Crime Since School 👯‍♀️", story: "Class ki har shararat aur har hasi sirf tere saath hi yaadgar bani—mera har pal special banane ke liye thank you!" },
+      { key: "g5_5", src: "photos/5.jpeg", slot: "Photo 5 (School)", icon: "🥹", caption: "12th Farewell & Unbreakable Bond 🥹", story: "12th ka farewell sirf school ke darwaze band karta hai, humari dosti ko kabhi nahi—school khatam hua, humara saath nahi!" },
+      { key: "g5_6", src: "photos/6.jpeg", slot: "Photo 6 (Outside)", icon: "👑", caption: "My Forever Drama Queen 👑", story: "Meri pyaari drama queen, bhagwan kare tum hamesha aise hi muskurati raho aur apne meethay drame se mujhe hasati raho." },
+      { key: "g5_7", src: "photos/7.jpeg", slot: "Photo 7 (Outside)", icon: "💖", caption: "School Se Lifetime Tak 💖", story: "School ki dosti se lekar zindagi bhar ke saath tak—mahino tak na bhi milein tab bhi humara bond sabse best hi rehta hai." },
+      { key: "g5_8", src: "photos/8.jpeg", slot: "Photo 8 (Outside)", icon: "🤍", caption: "Meri Dhaal, Meri Taqat 🤍", story: "Har problem mein mujhe protect karne aur jab bhi main pareshan hui toh mujhe sambhalne ke liye dil se shukriya." },
+      { key: "g5_9", src: "photos/9.jpeg", slot: "Photo 9 (Outside)", icon: "✨", caption: "Meri Jaan Basti Hai Tum Mein ✨", story: "Tum sirf meri best friend nahi ho, balki meri life ka sabse important hissa ho—meri jaan basti hai tum mein!" },
+      { key: "g5_10", src: "photos/10.jpeg", slot: "Photo 10 (Outside)", icon: "🧿", caption: "Kisi Ki Nazar Na Lage 🧿❤️", story: "Har utaar-chadhav ke baad aaj hum ek dusre ki sabse badi taqat hain—rab kare humari is dosti ko kabhi kisi ki nazar na lage." }
+    ];
+
+    // Page 6: 5 Photos (11.jpeg ... 15.jpeg)
+    const gallery6Photos = [
+      { key: "g6_1", src: "photos/11.jpeg", slot: "Slide 6 • Photo 1", icon: "🎓", caption: "12th Farewell Glam 🎓", story: "Aankhon mein aansu aur chehre par smile ke saath humara sabse emotional din." },
+      { key: "g6_2", src: "photos/12.jpeg", slot: "Slide 6 • Photo 2", icon: "📷", caption: "Personal Photographer Mode 📷", story: "Jab tak bestie perfect photo na le le, tab tak chain nahi milta!" },
+      { key: "g6_3", src: "photos/13.jpeg", slot: "Slide 6 • Photo 3", icon: "🪔", caption: "Ethnic & Festive Days 🪔", story: "Traditional outfits mein humari sabse pyaari tasveerein." },
+      { key: "g6_4", src: "photos/14.jpeg", slot: "Slide 6 • Photo 4", icon: "👑", caption: "Full Drama Queen Mode 👑", story: "Har function mein humari apni alag hi masti chalti hai." },
+      { key: "g6_5", src: "photos/15.jpeg", slot: "Slide 6 • Photo 5", icon: "💖", caption: "Besties In Every Season 💖", story: "Har celebration tabhi poora hota hai jab tum saath hoti ho." }
+    ];
+
+    // Page 7: 5 Photos (16.jpeg ... 20.jpeg) — Photo #18 updated to Beauty Queen
+    const gallery7Photos = [
+      { key: "g7_1", src: "photos/16.jpeg", slot: "Slide 7 • Photo 1", icon: "🤪", caption: "Unfiltered Madness 🤪", story: "Normal photo toh humse kabhi click hoti hi nahi!" },
+      { key: "g7_2", src: "photos/17.jpeg", slot: "Slide 7 • Photo 2", icon: "🎭", caption: "Tera Meetha Sa Drama 🎭", story: "Mere har mood swing ko jhelne aur hasane wali." },
+      { key: "g7_3", src: "photos/18.jpeg", slot: "Slide 7 • Photo 3", icon: "👸", caption: "Forever Beauty Queen 👸✨", story: "Meri pyaari beauty queen—har look, har pose aur har smile mein sabse alag aur sabse pyaari!" },
+      { key: "g7_4", src: "photos/19.jpeg", slot: "Slide 7 • Photo 4", icon: "🤝", caption: "Partners-in-Crime 🤝", story: "Har crazy idea par bina soche haan kehne wali." },
+      { key: "g7_5", src: "photos/20.jpeg", slot: "Slide 7 • Photo 5", icon: "❤️", caption: "Meri Jaan Basti Hai Tum Mein ❤️", story: "Har tasveer mein humari sacchi dosti ki jhalak." }
+    ];
+
+    // Page 8: 10 Selected Quiz Questions (Options: Shalini, Ayushi, 3rd option)
+    const quizQuestions = [
+      { q: "1. School se nikalte hi garma-garam samosa khane ki talab sabse pehle kisko hoti hai? 🥟", opts: ["Shalini", "Ayushi", "Dono ko ek saath! 👯‍♀️"] },
+      { q: "2. Agar dusron ke paison ki free party mil rahi ho, toh sabse aage kaun khada hota tha? 🥳", opts: ["Shalini", "Ayushi", "Dono bina sharam ke! 😂"] },
+      { q: "3. Chhoti si baat par overthinking karke poori film bana lene wali asli Drama Queen kaun hai? 🎭", opts: ["Shalini", "Ayushi", "Dono barabar hain!"] },
+      { q: "4. Group photo mein jab tak khud ki shakal acchi na aaye, tab tak 50 baar photo click karwane wali kaun hai? 📸", opts: ["Shalini", "Ayushi", "Dono ek dusre ki jaan khaati hain!"] },
+      { q: "5. Coaching mein Sandeep Sir ke saamne bilkul masoom aur shareef banne ki best acting kaun karta tha? 😇", opts: ["Shalini", "Ayushi", "Dono Oscar-level actors hain!"] },
+      { q: "6. Kisi ke saamne serious rehna ho aur achanak ek dusre ki shakal dekh kar hasi chhoot jaaye—isme sabse pehle kaun phasta hai? 🤭", opts: ["Shalini", "Ayushi", "Dono ek saath pagal ho jaate hain!"] },
+      { q: "7. Jab ladai hoti thi aur baat band hoti thi, toh sabse pehle pighal kar baat karne ka bahana kaun dhundhta tha? 🥺", opts: ["Shalini", "Ayushi", "Dono se zyada der raha nahi jaata!"] },
+      { q: "8. Agar pocket mein sirf 20 rupaye bache hon, toh unhe bhi khane-peene par uda dene ka idea kiska hota hai? 🍦", opts: ["Shalini", "Ayushi", "Dono bhukkad hain!"] },
+      { q: "9. Kisi teesre insaan ki wajah se jab humare beech misunderstanding hoti thi, toh sabse zyada gussa kisko aata tha? 😤", opts: ["Shalini", "Ayushi", "Dono ka gussa naak par rehta tha!"] },
+      { q: "10. Humari dosti ka sabse bada sach kya hai? ✨", opts: ["Humari dosti ko kisi ki nazar na lage 🧿", "School khatam hua, humara saath nahi ❤️", "Dono 100% sach hai! 💯"] }
+    ];
+
+    // Page 9: Blessing Jar (Hindi)
+    const blessingWishes = [
+      { icon: "✴️", title: "ENDLESS JOY 🥳", text: "Bhagwan kare tumhari yeh pyari si muskurahat kabhi kam na ho, aur zindagi ka har ek din tumhare liye dher saari khushiyan aur hasi lekar aaye." },
+      { icon: "⭐", title: "UNSTOPPABLE SUCCESS 🚀", text: "Tum apne har sapne ko poora karo aur zindagi mein itni kamyabi haasil karo ki mujhe hamesha apni bestie par garv mehsoos ho." },
+      { icon: "✨", title: "PEACE & SERENITY 🤍", text: "Jab bhi zindagi mein kabhi koi mushkil ya udaasi aaye, toh tumhe hamesha sukoon mile—aur yaad rakhna, main har kadam par tumhari dhaal bankar khadi hoon." },
+      { icon: "🪐", title: "DREAMS & ADVENTURES ✨", text: "Aane wala har saal tumhari life mein naye rang, khoobsurat yaadein aur woh saari khushiyan bhar de jinki tumne dil se dua maangi hai." },
+      { icon: "🌠", title: "EVERLASTING BOND 🧿❤️", text: "Humari school wali yeh dosti hamesha aise hi salamat rahe—rab kare humare is bond ko kabhi kisi ki nazar na lage aur hum hamesha saath rahein." }
+    ];
+
+    // Page 10: Grand Finale Checklist
+    const bucketList = [
+      { text: "Celebrate Ayushi's Birthday in Grand Style today! 🎂", checked: true },
+      { text: "Ek garma-garam samosa party aur ghanton tak purani school memories pe gossip karna 🥟😂", checked: false },
+      { text: "Pehli baar saath mein ek unplanned bestie trip ya cafe-hopping par jaana 🚗✨", checked: false },
+      { text: "Ek function mein saath taiyar hokar 500+ aesthetic & candid photos click karwana 📸👑", checked: false },
+      { text: "Chahe mahino baad milein ya roz baat ho—hamesha ek dusre ki drama queen aur taqat bane rehna 🧿❤️", checked: false }
+    ];
+
+    function getResolvedSrc(photoObj) {
+      return customUploads[photoObj.key] || photoObj.src;
+    }
+
+    function renderGalleryCards(photos, colsClass) {
+      return `
+        <div class="grid ${colsClass} gap-3 sm:gap-4 mt-4">
+          ${photos.map((p) => {
+            const activeSrc = getResolvedSrc(p);
+            return `
+              <div onclick='openPhotoModal(${JSON.stringify(p).replace(/'/g, "&#39;")})' class="polaroid cursor-pointer border border-pink-100 flex flex-col justify-between relative group">
+                <div class="w-full aspect-[4/5] rounded-xl overflow-hidden bg-gradient-to-br from-pink-100 via-purple-50 to-amber-50 border border-pink-200 relative flex items-center justify-center">
+                  <img src="${activeSrc}" alt="${p.caption}"
+                    onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+                    class="w-full h-full object-cover" />
+                  <div style="display:none;" class="w-full h-full flex-col items-center justify-center p-2 text-center border-2 border-dashed border-pink-300 rounded-xl">
+                    <span class="text-3xl mb-1">${p.icon}</span>
+                    <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-white text-pink-600">${p.slot}</span>
+                    <span class="text-[9px] text-gray-500 mt-1">Put ${p.src}</span>
+                  </div>
+                  <button type="button" onclick="triggerManualUpload(event, '${p.key}')"
+                    class="absolute bottom-2 right-2 px-2 py-1 rounded-full bg-black/65 text-white text-[10px] font-semibold backdrop-blur-sm hover:bg-pink-600 transition">
+                    📷 Photo
+                  </button>
+                </div>
+                <p class="font-handwriting text-lg sm:text-xl text-center text-gray-800 mt-2 leading-tight">${p.caption}</p>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function scrollToTopSmooth() {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+      const container = document.getElementById('slideContainer');
+      if (container) container.scrollTop = 0;
+    }
+
+    function renderQuizCardHTML(item, qIdx) {
+      return `
+        <div id="quiz-card-${qIdx}" class="bg-white/95 rounded-2xl p-4 border border-pink-100 shadow-sm">
+          <p class="text-xs sm:text-sm font-bold text-gray-900 mb-2.5">${item.q}</p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            ${item.opts.map((opt, oIdx) => {
+              const active = quizAnswers[qIdx] === oIdx;
+              return `
+                <button type="button" onclick="selectQuiz(${qIdx}, ${oIdx})"
+                  class="px-3 py-2.5 rounded-xl text-xs font-semibold text-left transition border ${active ? 'bg-pink-600 text-white border-pink-600 shadow-sm' : 'bg-pink-50/60 text-gray-700 border-pink-100 hover:bg-pink-100/70'}">
+                  ${active ? '💖 ' : '○ '}${opt}
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSlide(shouldScrollTop = true) {
+      if (shouldScrollTop) {
+        scrollToTopSmooth();
+      }
+      const container = document.getElementById('slideContainer');
+      if (shouldScrollTop) {
+        container.classList.remove('fade-slide');
+        void container.offsetWidth;
+        container.classList.add('fade-slide');
+      }
+
+      document.getElementById('pageCounter').textContent = `Page ${currentSlide} / ${totalSlides}`;
+      document.getElementById('progressBar').style.width = `${(currentSlide / totalSlides) * 100}%`;
+      document.getElementById('prevBtn').disabled = currentSlide === 1;
+      document.getElementById('nextBtn').disabled = currentSlide === totalSlides || (currentSlide === 2 && !isUnlocked);
+
+      const dots = document.getElementById('dotsContainer');
+      dots.innerHTML = Array.from({ length: totalSlides }, (_, i) => `
+        <span class="h-1.5 rounded-full transition-all ${i + 1 === currentSlide ? 'w-4 sm:w-5 bg-pink-600' : 'w-1.5 bg-pink-200'}"></span>
+      `).join('');
+
+      if (currentSlide === 1) {
+        container.innerHTML = `
+          <div class="text-center max-w-xl mx-auto my-auto py-2">
+            <div class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white shadow-sm border border-pink-100 text-[11px] font-bold tracking-widest text-pink-600 mb-3">
+              ✨ TODAY IS ALL ABOUT YOU 💖
+            </div>
+            <h1 class="font-serif-display text-4xl sm:text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-pink-600 to-purple-700 leading-tight">
+              Happy Birthday,<br/>Ayushi! <span class="inline-block bg-purple-600 text-white text-2xl p-2 rounded-2xl align-middle shadow-md">🎂</span>
+            </h1>
+            <svg class="w-44 h-4 mx-auto my-2 text-pink-400" viewBox="0 0 200 16" fill="none">
+              <path d="M2 10C22 2 42 18 62 10C82 2 102 18 122 10C142 2 162 18 182 10C190 6 195 8 198 10" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+            </svg>
+            <p class="text-sm sm:text-base text-gray-700 leading-relaxed mt-3 mb-5">
+              To my best friend, my partner-in-crime, and the person who makes every ordinary day unforgettable. May this new year bring you endless laughter, crazy adventures, and every happiness your heart wishes for!
+            </p>
+            <div class="bg-white/95 rounded-3xl p-5 sm:p-6 shadow-lg border border-pink-100 max-w-md mx-auto">
+              <div class="w-12 h-12 mx-auto rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-2xl mb-2.5 shadow-sm">🎁</div>
+              <h2 class="font-serif-display text-xl font-bold text-gray-900">A Vault of 10 Magical Chapters</h2>
+              <p class="text-xs sm:text-sm text-gray-500 mt-1.5 mb-4">Heartfelt wishes, bestie memories, fun trivia, and little surprises crafted just for you.</p>
+              <button onclick="changeSlide(1)" class="w-full py-3 px-6 rounded-full font-semibold text-sm text-white bg-gradient-to-r from-pink-500 to-purple-600 shadow-md hover:opacity-95 transition">
+                Unlock the Surprise ✨ →
+              </button>
+            </div>
+          </div>
+        `;
+      } else if (currentSlide === 2) {
+        container.innerHTML = `
+          <div class="max-w-md mx-auto w-full my-auto bg-white/95 rounded-3xl p-6 sm:p-8 text-center shadow-lg border border-pink-100">
+            <div class="w-14 h-14 mx-auto rounded-2xl bg-purple-100 text-purple-700 flex items-center justify-center text-2xl mb-4">🔒</div>
+            <h2 class="font-serif-display text-2xl sm:text-3xl font-bold text-gray-900">Passcode Protected Vault</h2>
+            <p class="text-xs sm:text-sm text-gray-600 mt-2 mb-5">Only my favorite bestie has the secret key to unlock our memories ✨</p>
+            <input id="passInput" type="text" placeholder="Enter secret bestie password..." value="${isUnlocked ? 'ayushi' : ''}"
+              onkeydown="if(event.key==='Enter') checkPasscode()"
+              class="w-full px-4 py-3 rounded-2xl border border-pink-200 text-center text-sm focus:outline-none focus:ring-2 focus:ring-pink-400 bg-pink-50/40" />
+            <div class="mt-3 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200/80 text-[11px] sm:text-xs text-amber-800">
+              💡 Hint: The cutest birthday girl's first name
+            </div>
+            <p id="passError" class="text-xs text-rose-600 font-semibold mt-2 hidden">Oops! Try typing "ayushi" 💖</p>
+            <button onclick="checkPasscode()" class="mt-4 w-full py-3 rounded-full font-semibold text-sm text-white bg-gradient-to-r from-pink-500 to-purple-600 shadow-md hover:opacity-95 transition">
+              Unlock Our Memories 🔓
+            </button>
+          </div>
+        `;
+      } else if (currentSlide === 3) {
+        container.innerHTML = `
+          <div class="max-w-2xl mx-auto w-full">
+            <div class="text-center mb-4">
+              <span class="text-[11px] font-bold uppercase tracking-widest text-pink-600">CHAPTER 1 • A DEEP NOTE</span>
+              <h2 class="font-serif-display text-2xl sm:text-3xl font-bold text-gray-900 mt-1">A Letter From The Heart 💌</h2>
+            </div>
+            <div class="bg-[#fffdf9] rounded-3xl p-5 sm:p-8 shadow-md border border-amber-200/70 relative">
+              <div class="flex items-start justify-between mb-4">
+                <div>
+                  <span class="text-[10px] font-bold uppercase tracking-widest text-gray-400 block">DATE STAMP: SPECIAL DAY</span>
+                  <h3 class="font-serif-display text-xl sm:text-2xl font-bold text-pink-700 mt-0.5">My dear drama queen,</h3>
+                </div>
+                <div class="px-2.5 py-1.5 rounded-xl border border-pink-300 bg-pink-50 text-center">
+                  <span class="text-sm block">🌸</span>
+                  <span class="text-[9px] font-extrabold text-pink-700 tracking-wider">BDAY POST</span>
+                </div>
+              </div>
+              <p class="text-xs sm:text-sm text-gray-800 leading-relaxed whitespace-pre-line">
+                Happy Birthday meri jaan! Aaj ka din mere liye sirf ek tareekh nahi, balki ek bahut hi khaas ehsaas hai, kyunki aaj meri life ke sabse best, sabse pyaare aur sabse important insaan ka birthday hai. Main khud ko sach mein bahut lucky maanti hoon ki tum meri zindagi mein aayi aur is safar ko itna khoobsurat bana diya. Tumne mujhe har mod par itna special feel karwaya hai ki lafzon mein bayan karna mushkil hai—tum sirf meri best friend nahi ho, balki meri life ka sabse ahem hissa ho, aur sach kahoon toh meri jaan basti hai tum mein. Zindagi mein jab bhi koi mushkil aayi, tumne ek dhaal bankar har problem mein mujhe protect kiya, aur jab bhi main toot kar pareshan hui, tumne bade pyaar se mujhe samjhaya aur sambhala. School ke un masoom dinon se shuru hui humari yeh dosti aaj itni gehri ho chuki hai ki ab yeh sirf ek daur nahi, balki poori lifetime wali dosti ban chuki hai. Meri crime partner aur meri sabse pyaari drama queen, bhagwan kare tum hamesha aise hi khush raho, muskurati raho, hamesha mere saath raho aur apne meethay se drame se mujhe yun hi hasati raho. Dil se bas yahi dua hai ki humari is pyari si dosti ko kabhi kisi ki nazar na lage aur hum hamesha ek dusre ki taqat bane rahein.
+              </p>
+              <div class="mt-6 pt-4 border-t border-amber-100 flex items-center justify-between gap-2">
+                <p class="font-handwriting text-xl sm:text-3xl text-pink-700 font-bold">Tumhari partner-in-crime for life, Shalini 💖</p>
+                <div class="w-9 h-9 shrink-0 rounded-full bg-rose-600 text-white font-serif-display font-bold flex items-center justify-center shadow-md">A</div>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (currentSlide === 4) {
+        container.innerHTML = `
+          <div class="max-w-2xl mx-auto w-full">
+            <div class="text-center mb-5">
+              <span class="text-[11px] font-bold uppercase tracking-widest text-purple-600">CHAPTER 2 • THE MILESTONES</span>
+              <h2 class="font-serif-display text-2xl sm:text-3xl font-bold text-gray-900 mt-1">Timeline Of Our Journey ⏳</h2>
+              <p class="text-xs text-gray-500 mt-1">7th class se lekar aaj tak ke humare 6 sabse yaadgar phases</p>
+            </div>
+            <div class="space-y-4 border-l-2 border-pink-300 pl-4 sm:pl-5 ml-2">
+              ${timelineData.map((item) => `
+                <div class="bg-white/95 rounded-2xl p-4 sm:p-5 shadow-sm border border-pink-100 relative">
+                  <span class="w-3.5 h-3.5 rounded-full bg-pink-500 ring-4 ring-pink-100 absolute -left-[23px] sm:-left-[27px] top-5"></span>
+                  <span class="text-[11px] font-bold text-pink-600 uppercase tracking-wider">${item.tag}</span>
+                  <h3 class="font-serif-display text-base sm:text-lg font-bold text-gray-900 mt-0.5">${item.title}</h3>
+                  <p class="text-xs sm:text-sm text-gray-700 leading-relaxed mt-1.5">${item.content}</p>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      } else if (currentSlide === 5) {
+        container.innerHTML = `
+          <div class="w-full">
+            <div class="text-center">
+              <span class="text-[11px] font-bold uppercase tracking-widest text-pink-600">GALLERY PART 1 • 10 BESTIE MEMORIES</span>
+              <h2 class="font-serif-display text-2xl sm:text-3xl font-bold text-gray-900 mt-1">School Days & Forever Masti 📸</h2>
+              <p class="text-xs text-gray-500 mt-1">Tap any photo card to read its memory line in full view</p>
+            </div>
+            ${renderGalleryCards(gallery5Photos, 'grid-cols-2 max-w-2xl mx-auto')}
+          </div>
+        `;
+      } else if (currentSlide === 6) {
+        container.innerHTML = `
+          <div class="w-full">
+            <div class="text-center">
+              <span class="text-[11px] font-bold uppercase tracking-widest text-pink-600">GALLERY PART 2 • 5 PHOTOS</span>
+              <h2 class="font-serif-display text-2xl sm:text-3xl font-bold text-gray-900 mt-1">Festivals, Farewell & Desi Vibes ✨</h2>
+              <p class="text-xs text-gray-500 mt-1">Jhumke, outfits, aur ek dusre ki personal photographer banne ke pal</p>
+            </div>
+            ${renderGalleryCards(gallery6Photos, 'grid-cols-2 sm:grid-cols-3')}
+          </div>
+        `;
+      } else if (currentSlide === 7) {
+        container.innerHTML = `
+          <div class="w-full">
+            <div class="text-center">
+              <span class="text-[11px] font-bold uppercase tracking-widest text-purple-600">GALLERY PART 3 • 5 PHOTOS</span>
+              <h2 class="font-serif-display text-2xl sm:text-3xl font-bold text-gray-900 mt-1">Candid Selfies & Drama Queen Moments 👑</h2>
+              <p class="text-xs text-gray-500 mt-1">Bina filter wali dosti aur ajeeb-o-gareeb faces ke saath humari yaadein</p>
+            </div>
+            ${renderGalleryCards(gallery7Photos, 'grid-cols-2 sm:grid-cols-3')}
+          </div>
+        `;
+      } else if (currentSlide === 8) {
+        container.innerHTML = `
+          <div class="max-w-2xl mx-auto w-full">
+            <div class="text-center mb-5">
+              <span class="text-[11px] font-bold uppercase tracking-widest text-pink-600">CHAPTER 4 • THE FUN QUIZ</span>
+              <h2 class="font-serif-display text-2xl sm:text-3xl font-bold text-gray-900 mt-1">Friendship Trivia 🎯</h2>
+              <p class="text-xs text-gray-500 mt-1">Saare 10 sawaalon ke jawab select karein—last mein ek pyaara sa pop-up aayega!</p>
+            </div>
+            <div class="space-y-3.5">
+              ${quizQuestions.map((item, qIdx) => renderQuizCardHTML(item, qIdx)).join('')}
+            </div>
+          </div>
+        `;
+      } else if (currentSlide === 9) {
+        const currentWish = blessingWishes[selectedWishIndex];
+        container.innerHTML = `
+          <div class="max-w-3xl mx-auto w-full my-auto">
+            <div class="text-center mb-4">
+              <span class="text-[11px] font-bold uppercase tracking-widest text-pink-600">CHAPTER 5 • THE RITUAL</span>
+              <h2 class="font-serif-display text-2xl sm:text-3xl font-bold text-gray-900 mt-1">Blow The Candles & Pick A Wish 🎂</h2>
+            </div>
+
+            ${candlesBlown ? `
+              <div class="mb-4 py-3 px-4 rounded-2xl bg-gradient-to-r from-pink-500 via-purple-500 to-amber-500 text-white text-center font-serif-display text-lg sm:text-2xl font-bold shadow-lg animate-bounce">
+                🎉 Happy Birthday Dear Ayushi! 🎂✨
+              </div>
+            ` : ''}
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+              <div class="bg-white/95 rounded-3xl p-5 sm:p-6 text-center border border-pink-100 shadow-sm flex flex-col justify-between items-center">
+                <div class="mt-3">
+                  <div class="flex justify-center gap-5 mb-1">
+                    ${[1,2,3].map(() => `
+                      <div class="flex flex-col items-center">
+                        <div class="w-3 h-4 rounded-full bg-amber-400 shadow-md ${candlesBlown ? 'opacity-0' : 'flame'}"></div>
+                        <div class="w-2.5 h-8 bg-gradient-to-b from-amber-200 to-pink-300 rounded-sm"></div>
+                      </div>
+                    `).join('')}
+                  </div>
+                  <div class="w-40 h-9 mx-auto bg-pink-300 rounded-t-2xl flex items-center justify-center gap-3">
+                    <span class="w-2 h-2 rounded-full bg-white"></span>
+                    <span class="w-2 h-2 rounded-full bg-white"></span>
+                    <span class="w-2 h-2 rounded-full bg-white"></span>
+                  </div>
+                  <div class="w-52 h-14 mx-auto bg-pink-200 rounded-2xl flex items-center justify-center border-b-4 border-pink-300 shadow-inner">
+                    <span class="text-xs font-extrabold tracking-widest text-pink-800">HBD AYUSHI</span>
+                  </div>
+                </div>
+
+                <div class="w-full mt-5">
+                  <p class="text-xs text-gray-500 mb-3">Make a silent wish in your heart before blowing them out!</p>
+                  <button onclick="blowCandles()" class="px-5 py-2.5 rounded-full text-xs font-bold text-white bg-gradient-to-r from-rose-500 to-pink-600 shadow-md hover:opacity-95 transition">
+                    ${candlesBlown ? 'Relight Candles ✨' : 'Blow Out Candles ✨'}
+                  </button>
+                </div>
+              </div>
+
+              <div class="bg-white/95 rounded-3xl p-5 sm:p-6 border border-pink-100 shadow-sm flex flex-col justify-between">
+                <div>
+                  <h3 class="font-serif-display text-xl font-bold text-gray-900 flex items-center gap-2">🫙 The Blessing Jar</h3>
+                  <p class="text-xs text-gray-500 mt-1 mb-4">Tap on any folded star blessing to reveal its heartfelt wish for you.</p>
+                  <div class="grid grid-cols-5 gap-2 mb-4">
+                    ${blessingWishes.map((w, idx) => `
+                      <button onclick="selectWish(${idx})"
+                        class="py-3 rounded-2xl text-xl flex items-center justify-center border transition ${selectedWishIndex === idx ? 'bg-pink-100 border-pink-400 scale-105 shadow-sm' : 'bg-gray-50 border-gray-200 hover:bg-pink-50'}">
+                        ${w.icon}
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
+
+                <div class="bg-pink-50/80 rounded-2xl p-4 border border-pink-100 text-center">
+                  <span class="text-[11px] font-extrabold tracking-wider text-rose-600 uppercase">${currentWish.title}</span>
+                  <p class="text-xs sm:text-sm text-gray-800 italic leading-relaxed mt-2">"${currentWish.text}"</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (currentSlide === 10) {
+        container.innerHTML = `
+          <div class="max-w-xl mx-auto w-full my-auto text-center">
+            <span class="text-[11px] font-bold uppercase tracking-widest text-pink-600">THE GRAND FINALE</span>
+            <h2 class="font-serif-display text-2xl sm:text-4xl font-bold text-pink-700 mt-1">To A Year Of Forever Bestie Memories! 🥂</h2>
+            <p class="text-xs sm:text-sm text-gray-600 mt-1.5 mb-5">School khatam hua, humara saath nahi—here is our bestie bucket list for the coming year! ✨</p>
+
+            <div class="bg-white/95 rounded-3xl p-5 sm:p-6 text-left shadow-lg border border-pink-100">
+              <h3 class="text-xs sm:text-sm font-bold text-gray-900 mb-3">Upcoming Adventures Checklist:</h3>
+              <div class="space-y-2.5">
+                ${bucketList.map((item, idx) => `
+                  <label onclick="toggleBucket(${idx})" class="flex items-start gap-3 p-2.5 rounded-xl hover:bg-pink-50/70 cursor-pointer transition">
+                    <input type="checkbox" ${item.checked ? 'checked' : ''} class="mt-0.5 accent-pink-600 w-4 h-4 rounded" />
+                    <span class="text-xs sm:text-sm ${item.checked ? 'line-through text-gray-400' : 'text-gray-800 font-medium'}">${item.text}</span>
+                  </label>
+                `).join('')}
+              </div>
+
+              <div class="mt-6 pt-4 border-t border-pink-100 flex flex-wrap items-center justify-center gap-3">
+                <button onclick="replayJourney()" class="px-5 py-2.5 rounded-full text-xs font-bold text-white bg-gradient-to-r from-pink-500 to-purple-600 shadow-md hover:opacity-95 transition">
+                  Replay The Journey 🔄
+                </button>
+                <button onclick="fireConfetti()" class="px-5 py-2.5 rounded-full text-xs font-bold text-pink-700 bg-pink-100 hover:bg-pink-200 transition">
+                  Shoot Mega Fireworks 🎆
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function changeSlide(dir) {
+      const next = currentSlide + dir;
+      if (next >= 1 && next <= totalSlides) {
+        if (currentSlide === 2 && dir === 1 && !isUnlocked) return;
+        currentSlide = next;
+        renderSlide(true);
+      }
+    }
+
+    function checkPasscode() {
+      const val = document.getElementById('passInput').value.trim().toLowerCase();
+      const err = document.getElementById('passError');
+      if (val === 'ayushi') {
+        isUnlocked = true;
+        err.classList.add('hidden');
+        fireConfetti();
+        playTrack('yaari');
+        currentSlide = 3;
+        renderSlide(true);
+      } else {
+        err.classList.remove('hidden');
+      }
+    }
+
+    function triggerManualUpload(event, photoKey) {
+      event.stopPropagation();
+      pendingUploadKey = photoKey;
+      document.getElementById('hiddenPhotoInput').click();
+    }
+
+    function handleManualPhotoUpload(event) {
+      const file = event.target.files[0];
+      if (!file || !pendingUploadKey) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        customUploads[pendingUploadKey] = e.target.result;
+        renderSlide(false);
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    }
+
+    function openPhotoModal(photoObj) {
+      const activeSrc = getResolvedSrc(photoObj);
+      const modalVisual = document.getElementById('modalVisual');
+      modalVisual.innerHTML = `
+        <img src="${activeSrc}" alt="${photoObj.caption}"
+          onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+          class="w-full h-full object-contain bg-black/5" />
+        <div style="display:none;" class="w-full h-full flex-col items-center justify-center p-4 text-center">
+          <span class="text-5xl mb-2">${photoObj.icon}</span>
+          <span class="text-xs font-bold uppercase px-3 py-1 rounded-full bg-white text-pink-600">${photoObj.slot}</span>
+          <span class="text-[11px] text-gray-500 mt-2">Add ${photoObj.src} inside photos folder</span>
+        </div>
+      `;
+      document.getElementById('modalCaption').textContent = photoObj.caption;
+      document.getElementById('modalStory').textContent = `"${photoObj.story}"`;
+      const modal = document.getElementById('photoModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeModal() {
+      const modal = document.getElementById('photoModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function openQuizModal() {
+      const modal = document.getElementById('quizCompleteModal');
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        fireConfetti();
+      }
+    }
+
+    function closeQuizModal() {
+      const modal = document.getElementById('quizCompleteModal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function goToSlideFromQuiz(targetSlide) {
+      closeQuizModal();
+      currentSlide = targetSlide;
+      renderSlide(true);
+    }
+
+    function selectQuiz(qIdx, oIdx) {
+      quizAnswers[qIdx] = oIdx;
+      const cardEl = document.getElementById(`quiz-card-${qIdx}`);
+      if (cardEl) {
+        cardEl.outerHTML = renderQuizCardHTML(quizQuestions[qIdx], qIdx);
+      } else {
+        renderSlide(false);
+      }
+
+      const answeredCount = Object.keys(quizAnswers).length;
+      if (answeredCount === quizQuestions.length && !quizPopupShownForCurrentRun) {
+        quizPopupShownForCurrentRun = true;
+        setTimeout(() => {
+          openQuizModal();
+        }, 250);
+      }
+    }
+
+    function blowCandles() {
+      candlesBlown = !candlesBlown;
+      if (candlesBlown) {
+        fireConfetti();
+        playTrack('birthday');
+      } else {
+        playTrack('yaari');
+      }
+      renderSlide(false);
+    }
+
+    function selectWish(idx) {
+      selectedWishIndex = idx;
+      renderSlide(false);
+    }
+
+    function toggleBucket(idx) {
+      bucketList[idx].checked = !bucketList[idx].checked;
+      renderSlide(false);
+    }
+
+    function replayJourney() {
+      currentSlide = 1;
+      quizAnswers = {};
+      quizPopupShownForCurrentRun = false;
+      renderSlide(true);
+    }
+
+    function fireConfetti() {
+      if (typeof confetti === 'function') {
+        confetti({ particleCount: 90, spread: 75, origin: { y: 0.6 } });
+      }
+    }
+
+    renderSlide(true);
+  </script>
+</body>
+</html>
